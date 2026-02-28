@@ -1,5 +1,5 @@
 import socket
-from logger_formatter import get_logger
+from cfpackages.logger_formatter import get_logger
 
 logger = get_logger(__name__)
 

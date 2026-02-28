@@ -1,9 +1,10 @@
-from flask import Flask, request, Request, Response
+from flask import Flask, request, Request
 from config_generator import generate
-from logger_formatter import get_logger
+from cfpackages.logger_formatter import get_logger
 from urllib.parse import unquote
 import xml.etree.ElementTree as ET
 import re
+import html
 
 get_logger('werkzeug')
 logger = get_logger("HttpServer")
@@ -33,22 +34,62 @@ class HttpServer:
         self.logger = logger
 
     def extract_current_uri(self, data):
-        match = re.search(r'<CurrentURI[^>]*>(.*?)</CurrentURI>', data, re.DOTALL)
-        if match:
-            return match.group(1)
-        
         try:
-            data_without_declaration = re.sub(r'<\?xml.*?\?>', '', data)
+            data_without_declaration = re.sub(r'<\?xml[^>]*\?>', '', data, flags=re.IGNORECASE)
             root = ET.fromstring(data_without_declaration)
+            
             namespaces = {
                 's': 'http://schemas.xmlsoap.org/soap/envelope/',
                 'u': 'urn:schemas-upnp-org:service:AVTransport:1'
             }
+            
             current_uri_elem = root.find('.//u:CurrentURI', namespaces)
-            if current_uri_elem is not None:
+            if current_uri_elem is not None and current_uri_elem.text:
                 return current_uri_elem.text
+        
+        except ET.ParseError as e:
+            logger.error(f"Can't parse XML: {e}")
         except Exception as e:
-            logger.error(f"XML parsing error: {e}")
+            logger.error(f"Unexpected error: {e}")
+        
+        try:
+            match = re.search(r'<CurrentURI[^>]*>(.*?)</CurrentURI>', data, re.DOTALL)
+            if match:
+                extracted_uri = match.group(1)
+                decoded_uri = html.unescape(extracted_uri)
+                return decoded_uri
+        except Exception as e:
+            logger.error(f"正则表达式提取错误: {e}")
+        
+        return None
+
+    def extract_metadata(self, data):
+        try:
+            data_without_declaration = re.sub(r'<\?xml[^>]*\?>', '', data, flags=re.IGNORECASE)
+            root = ET.fromstring(data_without_declaration)
+            
+            namespaces = {
+                's': 'http://schemas.xmlsoap.org/soap/envelope/',
+                'u': 'urn:schemas-upnp-org:service:AVTransport:1'
+            }
+            
+            metadata_elem = root.find('.//u:CurrentURIMetaData', namespaces)
+            if metadata_elem is not None and metadata_elem.text:
+                metadata_text = metadata_elem.text
+                decoded_metadata = html.unescape(metadata_text)
+                return decoded_metadata
+        
+        except Exception as e:
+            logger.error(f"Can't extract metadata: {e}")
+            try:
+                match = re.search(r'<CurrentURIMetaData[^>]*>(.*?)</CurrentURIMetaData>', 
+                                data, re.DOTALL)
+                if match:
+                    extracted_metadata = match.group(1)
+                    decoded_metadata = html.unescape(extracted_metadata)
+                    return decoded_metadata
+            except Exception as e2:
+                logger.error(f"Unexpected error: {e2}")
         
         return None
     

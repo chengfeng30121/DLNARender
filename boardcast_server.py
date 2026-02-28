@@ -1,5 +1,5 @@
 from datetime import datetime
-from logger_formatter import get_logger
+from cfpackages.logger_formatter import get_logger
 import socket
 import threading
 import logging

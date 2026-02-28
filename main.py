@@ -1,6 +1,9 @@
+import os
+os.environ["cfpackages.check_update"] = "0"
+
 from http_server import run_http_server, HttpServer
 from boardcast_server import SSDPServer
-from logger_formatter import get_logger
+from cfpackages.logger_formatter import get_logger
 from __init__ import get_local_ip, find_free_port
 import threading
 import signal
@@ -12,20 +15,20 @@ logger = get_logger("chengfeng3012's DLNA Server")
 class CustomHttpServer(HttpServer):
     def on_received_url(self, request, media_url):
         logger.info(f"Received URL: {media_url}")
-        payload = {}
-        headers = {
-          'Connection': 'close',
-          'Range': 'bytes=0-',
-          'Icy-Metadata': '1',
-          'User-Agent': 'stagefright/1.2 (Linux;Android 6.0)'
-        }
+        # payload = {}
+        # headers = {
+        #   'Connection': 'close',
+        #   'Range': 'bytes=0-',
+        #   'Icy-Metadata': '1',
+        #   'User-Agent': 'stagefright/1.2 (Linux;Android 6.0)'
+        # }
 
-        response = requests.request("GET", media_url, headers=headers, data=payload)
+        # response = requests.request("GET", media_url, headers=headers, data=payload)
 
-        print(response.status_code)
-        print(response.content)
+        # print(response.status_code)
+        # print(response.content)
 
-        print(request.data.decode())
+        # print(request.data.decode())
 
 def main():
     local_ip = get_local_ip()

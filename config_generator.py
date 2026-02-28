@@ -1,5 +1,5 @@
 from typing import Optional
-from logger_formatter import get_logger
+from cfpackages.logger_formatter import get_logger
 from __init__ import __version__, compare_version
 import xml.etree.ElementTree as ET
 import os
